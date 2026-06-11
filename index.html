@@ -2,61 +2,125 @@
 <html lang="hr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Iva na zadatku</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
 
-  body {
-    background: #1a0a2e;
+  html, body {
+    background: #0d001a;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    font-family: 'Georgia', serif;
+  }
+
+  #gameWrapper {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    height: 100vh;
-    font-family: 'Georgia', serif;
-    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    background: #0d001a;
   }
 
-  h1 {
+  #topBar {
+    width: 100%;
+    padding: 6px 12px 2px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  #topBar h1 {
     color: #ff85c0;
-    font-size: 28px;
-    letter-spacing: 4px;
-    margin-bottom: 10px;
-    text-shadow: 0 0 20px #ff4da6, 0 0 40px #ff4da6;
+    font-size: clamp(14px, 4vw, 22px);
+    letter-spacing: 3px;
+    text-shadow: 0 0 14px #ff4da6;
     text-transform: uppercase;
+    line-height: 1.2;
   }
 
-  .subtitle {
+  #topBar .sub {
     color: #c77dff;
-    font-size: 13px;
-    letter-spacing: 2px;
-    margin-bottom: 14px;
+    font-size: clamp(9px, 2.5vw, 12px);
+    letter-spacing: 1px;
   }
 
-  canvas {
-    border: 2px solid #ff4da6;
-    border-radius: 12px;
-    box-shadow: 0 0 30px rgba(255,77,166,0.5), 0 0 60px rgba(199,125,255,0.2);
+  #canvasWrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  canvas#c {
     display: block;
+    border: 1.5px solid #ff4da6;
+    border-radius: 10px;
+    box-shadow: 0 0 20px rgba(255,77,166,0.45);
+    touch-action: none;
+    max-width: 100%;
+    max-height: 100%;
   }
 
-  .hud {
-    margin-top: 10px;
-    color: #ffb3d9;
-    font-size: 13px;
-    letter-spacing: 2px;
+  /* D-PAD */
+  #dpad {
+    flex-shrink: 0;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 8px 0 10px;
+  }
+
+  .dpad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(3, 56px);
+    gap: 4px;
+  }
+
+  .dpad-btn {
+    width: 56px; height: 56px;
+    border-radius: 12px;
+    background: rgba(255,77,166,0.15);
+    border: 1.5px solid rgba(255,77,166,0.4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    cursor: pointer;
+    transition: background 0.1s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+
+  .dpad-btn:active, .dpad-btn.pressed {
+    background: rgba(255,77,166,0.5);
+    transform: scale(0.92);
+    border-color: #ff4da6;
+    box-shadow: 0 0 10px rgba(255,77,166,0.6);
+  }
+
+  .dpad-center {
+    background: rgba(199,125,255,0.08);
+    border-color: rgba(199,125,255,0.2);
+    font-size: 14px;
+    color: rgba(199,125,255,0.4);
   }
 
   /* WIN OVERLAY */
   #winOverlay {
     display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(10,0,20,0.88);
+    position: fixed; inset: 0;
+    background: rgba(10,0,20,0.92);
     z-index: 100;
-    align-items: center;
-    justify-content: center;
+    align-items: center; justify-content: center;
+    padding: 20px;
   }
   #winOverlay.show { display: flex; }
 
@@ -64,149 +128,192 @@
     background: linear-gradient(135deg, #2d0050, #1a0030);
     border: 2px solid #ff4da6;
     border-radius: 20px;
-    padding: 44px 50px;
-    max-width: 440px;
+    padding: 32px 28px;
+    max-width: 360px;
+    width: 100%;
     text-align: center;
     box-shadow: 0 0 50px rgba(255,77,166,0.6);
     animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
   }
 
   @keyframes popIn {
-    from { transform: scale(0.4); opacity: 0; }
-    to   { transform: scale(1);   opacity: 1; }
+    from { transform: scale(0.4); opacity:0; }
+    to   { transform: scale(1);   opacity:1; }
   }
 
-  .win-box .emoji { font-size: 52px; margin-bottom: 14px; animation: spin 2s linear infinite; display:block; }
-  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  .win-box .spin-emoji {
+    font-size: 48px; display: block; margin-bottom: 12px;
+    animation: spin 2s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
   .win-box h2 {
-    color: #ff85c0;
-    font-size: 22px;
-    margin-bottom: 16px;
+    color: #ff85c0; font-size: 20px;
+    margin-bottom: 10px;
     text-shadow: 0 0 12px #ff4da6;
-    letter-spacing: 1px;
   }
 
-  .win-box p {
-    color: #e0b0ff;
-    font-size: 15px;
-    line-height: 1.8;
+  .win-box .bday {
+    color: #ff85c0; font-size: 17px; font-weight: bold;
+    margin: 10px 0; text-shadow: 0 0 10px #ff4da6;
   }
 
-  .win-box .highlight {
-    color: #ff85c0;
-    font-size: 18px;
-    font-weight: bold;
-    margin: 12px 0;
-    text-shadow: 0 0 10px #ff4da6;
-  }
-
-  .win-box .coffee {
-    font-size: 28px;
-    margin-top: 10px;
-    display: block;
-  }
+  .win-box p { color: #e0b0ff; font-size: 14px; line-height: 1.8; }
+  .win-box .coffee { font-size: 26px; margin-top: 10px; display: block; }
 
   .hearts {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 99;
+    position: fixed; inset:0;
+    pointer-events:none; z-index:99;
     overflow: hidden;
   }
-
   .heart {
-    position: absolute;
-    bottom: -40px;
-    font-size: 22px;
-    animation: floatUp 3s ease-in forwards;
-    opacity: 0;
+    position: absolute; bottom: -40px;
+    font-size: 20px;
+    animation: floatUp 3s ease-in forwards; opacity:0;
   }
-
   @keyframes floatUp {
-    0%   { transform: translateY(0) rotate(0deg);   opacity: 1; }
-    100% { transform: translateY(-100vh) rotate(30deg); opacity: 0; }
+    0%   { transform: translateY(0) rotate(0deg);    opacity:1; }
+    100% { transform: translateY(-100vh) rotate(30deg); opacity:0; }
   }
 </style>
 </head>
 <body>
+<div id="gameWrapper">
+  <div id="topBar">
+    <h1>✿ Iva na zadatku ✿</h1>
+    <div class="sub">Sakupi 5 ruža · izbjegni muškarce!</div>
+  </div>
 
-<h1>✿ Iva na zadatku ✿</h1>
-<div class="subtitle">Level 1 · Sakupi buket i izbjegni muškarce!</div>
-<canvas id="c" width="620" height="420"></canvas>
-<div class="hud" id="hud">❤️ Životi: 3 &nbsp;&nbsp; 🌹 Skupljeno: 0 / 5</div>
+  <div id="canvasWrap">
+    <canvas id="c"></canvas>
+  </div>
+
+  <!-- D-PAD -->
+  <div id="dpad">
+    <div class="dpad-grid">
+      <div></div>
+      <div class="dpad-btn" id="btn-up">▲</div>
+      <div></div>
+      <div class="dpad-btn" id="btn-left">◀</div>
+      <div class="dpad-btn dpad-center" id="btn-center">IVA</div>
+      <div class="dpad-btn" id="btn-right">▶</div>
+      <div></div>
+      <div class="dpad-btn" id="btn-down">▼</div>
+      <div></div>
+    </div>
+  </div>
+</div>
 
 <div id="winOverlay">
   <div class="win-box">
-    <span class="emoji">🌹</span>
+    <span class="spin-emoji">🌹</span>
     <h2>Level 1 Završen!</h2>
-    <div class="highlight">🎂 Sretan ti 18. rođendan! 🎂</div>
+    <div class="bday">🎂 Sretan ti 18. rođendan! 🎂</div>
     <p>Uspješno ste završili 1. level.</p>
     <br>
     <p>Sada ste spremni za <strong style="color:#ff85c0">2. level</strong>.</p>
-    <p>Kako biste prešli 2. level <br>
+    <p>Kako biste prešli 2. level<br>
     <strong style="color:#ffb3d9">vratite se u chat i idite na kavu.</strong></p>
     <span class="coffee">☕ Sretno!!! 🌸</span>
   </div>
 </div>
-
 <div class="hearts" id="hearts"></div>
 
 <script>
+// ── CANVAS SIZING ─────────────────────────────────────────
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
-const W = canvas.width, H = canvas.height;
 
-// ── STATE ──────────────────────────────────────────────────
+let W, H, SCALE;
+
+function resizeCanvas() {
+  const wrap = document.getElementById('canvasWrap');
+  const dpad = document.getElementById('dpad');
+  const topBar = document.getElementById('topBar');
+
+  const availW = wrap.clientWidth;
+  const availH = wrap.clientHeight;
+
+  // Logical game resolution
+  const logW = 420, logH = 320;
+  SCALE = Math.min(availW / logW, availH / logH, 2);
+
+  canvas.width  = Math.round(logW * SCALE);
+  canvas.height = Math.round(logH * SCALE);
+  canvas.style.width  = canvas.width + 'px';
+  canvas.style.height = canvas.height + 'px';
+
+  W = logW; H = logH;
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+}
+
+window.addEventListener('resize', () => { resizeCanvas(); });
+resizeCanvas();
+
+// ── STATE ─────────────────────────────────────────────────
 let lives = 3, roses = 0, totalRoses = 5;
-let invincible = 0;
-let won = false;
+let invincible = 0, won = false, t = 0;
 
-// ── PLAYER ────────────────────────────────────────────────
 const player = {
   x: W/2, y: H/2,
-  w: 32, h: 40,
-  speed: 3.2,
-  facing: 1, // 1=right, -1=left
+  speed: 2.8,
+  facing: 1,
   step: 0,
 };
 
-// ── KEYS ──────────────────────────────────────────────────
+// ── TOUCH D-PAD ───────────────────────────────────────────
+const dpadState = { up:false, down:false, left:false, right:false };
+
+function bindBtn(id, dir) {
+  const el = document.getElementById(id);
+  const press   = e => { e.preventDefault(); dpadState[dir]=true;  el.classList.add('pressed'); };
+  const release = e => { e.preventDefault(); dpadState[dir]=false; el.classList.remove('pressed'); };
+  el.addEventListener('touchstart',  press,   {passive:false});
+  el.addEventListener('touchend',    release, {passive:false});
+  el.addEventListener('touchcancel', release, {passive:false});
+  el.addEventListener('mousedown',   press);
+  el.addEventListener('mouseup',     release);
+  el.addEventListener('mouseleave',  release);
+}
+bindBtn('btn-up',    'up');
+bindBtn('btn-down',  'down');
+bindBtn('btn-left',  'left');
+bindBtn('btn-right', 'right');
+
+// Keyboard support
 const keys = {};
-window.addEventListener('keydown', e => { keys[e.key] = true; });
-window.addEventListener('keyup',   e => { keys[e.key] = false; });
+window.addEventListener('keydown', e => { keys[e.key]=true; });
+window.addEventListener('keyup',   e => { keys[e.key]=false; });
 
 // ── ROSES ─────────────────────────────────────────────────
 function makeRose() {
   let rx, ry;
   do {
-    rx = 40 + Math.random() * (W - 80);
-    ry = 40 + Math.random() * (H - 80);
-  } while (Math.hypot(rx - player.x, ry - player.y) < 100);
+    rx = 30 + Math.random() * (W - 60);
+    ry = 24 + Math.random() * (H - 70);
+  } while (Math.hypot(rx - player.x, ry - player.y) < 80);
   return { x: rx, y: ry, bob: Math.random() * Math.PI * 2 };
 }
-
 let roseList = Array.from({length: totalRoses}, makeRose);
 
-// ── MEN ───────────────────────────────────────────────────
+// ── MEN (4) ───────────────────────────────────────────────
 function makeMen() {
   let mx, my;
   do {
-    mx = 40 + Math.random() * (W - 80);
-    my = 40 + Math.random() * (H - 80);
-  } while (Math.hypot(mx - player.x, my - player.y) < 140);
-  const angle = Math.random() * Math.PI * 2;
+    mx = 30 + Math.random() * (W - 60);
+    my = 30 + Math.random() * (H - 60);
+  } while (Math.hypot(mx - player.x, my - player.y) < 120);
+  const a = Math.random() * Math.PI * 2;
   return {
     x: mx, y: my,
-    vx: Math.cos(angle) * (1.2 + Math.random() * 1),
-    vy: Math.sin(angle) * (1.2 + Math.random() * 1),
+    vx: Math.cos(a) * (1.1 + Math.random() * 0.9),
+    vy: Math.sin(a) * (1.1 + Math.random() * 0.9),
     changeTimer: 60 + Math.random() * 80,
     step: Math.random() * Math.PI * 2,
     suit: Math.floor(Math.random() * 3),
   };
 }
-
-let menList = Array.from({length: 5}, makeMen);
+let menList = Array.from({length: 4}, makeMen);
 
 // ── PARTICLES ─────────────────────────────────────────────
 let particles = [];
@@ -215,378 +322,257 @@ function spawnParticles(x, y, color) {
     const a = (i / 10) * Math.PI * 2;
     particles.push({
       x, y,
-      vx: Math.cos(a) * (2 + Math.random() * 3),
-      vy: Math.sin(a) * (2 + Math.random() * 3),
-      life: 1,
-      color,
+      vx: Math.cos(a) * (1.5 + Math.random() * 2.5),
+      vy: Math.sin(a) * (1.5 + Math.random() * 2.5),
+      life: 1, color,
     });
   }
 }
 
-// ── DRAW HELPERS ──────────────────────────────────────────
+// ── DRAW: GIRL ────────────────────────────────────────────
 function drawGirl(x, y, facing, step, alpha=1) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(x, y);
   ctx.scale(facing, 1);
 
-  // Legs (walking animation)
-  const legSwing = Math.sin(step) * 6;
-  ctx.strokeStyle = '#ff85c0';
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'round';
-  // Left leg
-  ctx.beginPath();
-  ctx.moveTo(-4, 12);
-  ctx.lineTo(-6 + legSwing, 24);
-  ctx.stroke();
-  // Right leg
-  ctx.beginPath();
-  ctx.moveTo(4, 12);
-  ctx.lineTo(6 - legSwing, 24);
-  ctx.stroke();
+  const leg = Math.sin(step) * 5;
+  ctx.strokeStyle='#ff85c0'; ctx.lineWidth=4; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-3,10); ctx.lineTo(-5+leg,21); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(3,10);  ctx.lineTo(5-leg,21); ctx.stroke();
 
-  // Shoes
-  ctx.fillStyle = '#c2185b';
-  ctx.beginPath(); ctx.ellipse(-6 + legSwing, 25, 5, 3, 0, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(6 - legSwing, 25, 5, 3, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#c2185b';
+  ctx.beginPath(); ctx.ellipse(-5+leg,22,4,2.5,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(5-leg, 22,4,2.5,0,0,Math.PI*2); ctx.fill();
 
-  // Skirt
-  ctx.fillStyle = '#e91e8c';
+  ctx.fillStyle='#e91e8c';
   ctx.beginPath();
-  ctx.moveTo(-13, 0);
-  ctx.quadraticCurveTo(-15, 14, -2, 14);
-  ctx.lineTo(2, 14);
-  ctx.quadraticCurveTo(15, 14, 13, 0);
-  ctx.closePath();
-  ctx.fill();
-  // Skirt detail
-  ctx.strokeStyle = '#ff4dac';
-  ctx.lineWidth = 1;
-  ctx.stroke();
+  ctx.moveTo(-11,0); ctx.quadraticCurveTo(-13,12,-2,12);
+  ctx.lineTo(2,12);  ctx.quadraticCurveTo(13,12,11,0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#ff4dac'; ctx.lineWidth=1; ctx.stroke();
 
-  // Body / top
-  ctx.fillStyle = '#f06292';
-  ctx.beginPath();
-  ctx.roundRect(-9, -14, 18, 16, 4);
-  ctx.fill();
+  ctx.fillStyle='#f06292';
+  ctx.beginPath(); ctx.roundRect(-8,-12,16,14,3); ctx.fill();
 
-  // Arms
-  const armSwing = Math.sin(step + Math.PI) * 5;
-  ctx.strokeStyle = '#f8bbd0';
-  ctx.lineWidth = 4;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-9, -10);
-  ctx.lineTo(-16, -4 + armSwing);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(9, -10);
-  ctx.lineTo(16, -4 - armSwing);
-  ctx.stroke();
+  const arm = Math.sin(step + Math.PI) * 4;
+  ctx.strokeStyle='#f8bbd0'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(-8,-9);  ctx.lineTo(-14,-3+arm); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8,-9);   ctx.lineTo(14,-3-arm);  ctx.stroke();
 
-  // Neck
-  ctx.fillStyle = '#f8bbd0';
-  ctx.beginPath(); ctx.ellipse(0, -16, 4, 5, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#f8bbd0';
+  ctx.beginPath(); ctx.ellipse(0,-14,3,4,0,0,Math.PI*2); ctx.fill();
 
-  // Head
-  ctx.fillStyle = '#fce4ec';
-  ctx.beginPath(); ctx.arc(0, -24, 11, 0, Math.PI*2); ctx.fill();
-  // Cheek blush
-  ctx.fillStyle = 'rgba(255,105,150,0.4)';
-  ctx.beginPath(); ctx.ellipse(-6, -22, 4, 3, 0, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(6, -22, 4, 3, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fce4ec';
+  ctx.beginPath(); ctx.arc(0,-21,9,0,Math.PI*2); ctx.fill();
 
-  // Eyes
-  ctx.fillStyle = '#4a148c';
-  ctx.beginPath(); ctx.ellipse(-4, -25, 2, 2.5, 0, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(4, -25, 2, 2.5, 0, 0, Math.PI*2); ctx.fill();
-  // Eye shine
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(-3, -26, 0.9, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(5, -26, 0.9, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(255,105,150,0.35)';
+  ctx.beginPath(); ctx.ellipse(-5,-19,3,2,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(5,-19,3,2,0,0,Math.PI*2); ctx.fill();
 
-  // Smile
-  ctx.strokeStyle = '#c2185b';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(0, -22, 4, 0.2, Math.PI - 0.2);
-  ctx.stroke();
+  ctx.fillStyle='#4a148c';
+  ctx.beginPath(); ctx.ellipse(-3,-22,1.6,2,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(3,-22,1.6,2,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff';
+  ctx.beginPath(); ctx.arc(-2.2,-23,0.7,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(3.8,-23,0.7,0,Math.PI*2); ctx.fill();
 
-  // Hair (long brown wavy)
-  ctx.fillStyle = '#6d2e00';
-  ctx.beginPath();
-  ctx.arc(0, -25, 11, Math.PI, 0); // top
-  ctx.bezierCurveTo(14, -14, 16, 0, 13, 14);
-  ctx.bezierCurveTo(10, 5, 8, -5, 5, -14);
-  ctx.closePath();
-  ctx.fill();
-  // Left hair
-  ctx.beginPath();
-  ctx.moveTo(-11, -25);
-  ctx.bezierCurveTo(-14, -14, -16, 0, -13, 14);
-  ctx.bezierCurveTo(-10, 5, -8, -5, -5, -14);
-  ctx.closePath();
-  ctx.fill();
-  // Hair highlight
-  ctx.strokeStyle = '#8d4000';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.bezierCurveTo(-6, -35, 2, -37, 6, -34);
-  ctx.stroke();
+  ctx.strokeStyle='#c2185b'; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.arc(0,-19,3,0.2,Math.PI-0.2); ctx.stroke();
+
+  ctx.fillStyle='#6d2e00';
+  ctx.beginPath(); ctx.arc(0,-22,9,Math.PI,0);
+  ctx.bezierCurveTo(12,-11,13,2,11,12);
+  ctx.bezierCurveTo(8,4,6,-4,4,-12); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-9,-22);
+  ctx.bezierCurveTo(-12,-11,-13,2,-11,12);
+  ctx.bezierCurveTo(-8,4,-6,-4,-4,-12); ctx.closePath(); ctx.fill();
 
   ctx.restore();
 }
 
+// ── DRAW: MAN ─────────────────────────────────────────────
 function drawMan(x, y, step, suit) {
-  const colors = [
-    { body:'#1a237e', pants:'#283593', tie:'#e53935' },
-    { body:'#212121', pants:'#424242', tie:'#1e88e5' },
-    { body:'#1b5e20', pants:'#2e7d32', tie:'#fdd835' },
+  const c = [
+    {body:'#1a237e', pants:'#283593', tie:'#e53935'},
+    {body:'#212121', pants:'#424242', tie:'#1e88e5'},
+    {body:'#1b5e20', pants:'#2e7d32', tie:'#fdd835'},
   ][suit];
-
   ctx.save();
   ctx.translate(x, y);
 
-  const legSwing = Math.sin(step) * 6;
-  // Legs
-  ctx.strokeStyle = colors.pants;
-  ctx.lineWidth = 6;
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-4, 12); ctx.lineTo(-5+legSwing, 26); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(4, 12); ctx.lineTo(5-legSwing, 26); ctx.stroke();
-  // Shoes
-  ctx.fillStyle = '#2c1810';
-  ctx.beginPath(); ctx.ellipse(-5+legSwing, 27, 5, 3, 0, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(5-legSwing, 27, 5, 3, 0, 0, Math.PI*2); ctx.fill();
-  // Body / suit jacket
-  ctx.fillStyle = colors.body;
-  ctx.beginPath(); ctx.roundRect(-11, -16, 22, 30, 3); ctx.fill();
-  // Tie
-  ctx.fillStyle = colors.tie;
-  ctx.beginPath();
-  ctx.moveTo(0, -14); ctx.lineTo(3, -5); ctx.lineTo(0, 10); ctx.lineTo(-3, -5);
-  ctx.closePath(); ctx.fill();
-  // Arms
-  const armSwing = Math.sin(step + Math.PI) * 5;
-  ctx.strokeStyle = colors.body;
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-11, -10); ctx.lineTo(-18, -2+armSwing); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(11, -10); ctx.lineTo(18, -2-armSwing); ctx.stroke();
-  // Hands
-  ctx.fillStyle = '#fdd9b5';
-  ctx.beginPath(); ctx.arc(-18, -2+armSwing, 3.5, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(18, -2-armSwing, 3.5, 0, Math.PI*2); ctx.fill();
-  // Neck
-  ctx.fillStyle = '#fdd9b5';
-  ctx.beginPath(); ctx.ellipse(0, -18, 4, 5, 0, 0, Math.PI*2); ctx.fill();
-  // Head
-  ctx.fillStyle = '#fdd9b5';
-  ctx.beginPath(); ctx.arc(0, -28, 12, 0, Math.PI*2); ctx.fill();
-  // Hair
-  ctx.fillStyle = '#3e2723';
-  ctx.beginPath(); ctx.arc(0, -33, 10, Math.PI, 0); ctx.fill();
-  // Eyes
-  ctx.fillStyle = '#263238';
-  ctx.beginPath(); ctx.ellipse(-4, -29, 2, 2.5, 0, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(4, -29, 2, 2.5, 0, 0, Math.PI*2); ctx.fill();
-  // Eyebrows
-  ctx.strokeStyle = '#3e2723';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(-6,-32); ctx.lineTo(-2,-31); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(6,-32); ctx.lineTo(2,-31); ctx.stroke();
+  const leg = Math.sin(step) * 5;
+  ctx.strokeStyle=c.pants; ctx.lineWidth=5; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-3,10); ctx.lineTo(-4+leg,22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(3,10);  ctx.lineTo(4-leg,22);  ctx.stroke();
+  ctx.fillStyle='#2c1810';
+  ctx.beginPath(); ctx.ellipse(-4+leg,23,4,2.5,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(4-leg, 23,4,2.5,0,0,Math.PI*2); ctx.fill();
 
+  ctx.fillStyle=c.body;
+  ctx.beginPath(); ctx.roundRect(-9,-13,18,24,2); ctx.fill();
+  ctx.fillStyle=c.tie;
+  ctx.beginPath();
+  ctx.moveTo(0,-11); ctx.lineTo(2,-4); ctx.lineTo(0,8); ctx.lineTo(-2,-4); ctx.closePath(); ctx.fill();
+
+  const arm = Math.sin(step+Math.PI)*4;
+  ctx.strokeStyle=c.body; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.moveTo(-9,-9);  ctx.lineTo(-15,-1+arm); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(9,-9);   ctx.lineTo(15,-1-arm);  ctx.stroke();
+  ctx.fillStyle='#fdd9b5';
+  ctx.beginPath(); ctx.arc(-15,-1+arm,3,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(15,-1-arm, 3,0,Math.PI*2); ctx.fill();
+
+  ctx.fillStyle='#fdd9b5';
+  ctx.beginPath(); ctx.ellipse(0,-15,3,4,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0,-22,10,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#3e2723';
+  ctx.beginPath(); ctx.arc(0,-27,8,Math.PI,0); ctx.fill();
+  ctx.fillStyle='#263238';
+  ctx.beginPath(); ctx.ellipse(-3,-23,1.8,2,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(3,-23,1.8,2,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#3e2723'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(-5,-26); ctx.lineTo(-2,-25); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(5,-26);  ctx.lineTo(2,-25);  ctx.stroke();
   ctx.restore();
 }
 
-function drawRose(x, y, bob, t) {
-  const bobOffset = Math.sin(t * 2 + bob) * 3;
+// ── DRAW: ROSE ────────────────────────────────────────────
+function drawRose(x, y, bob) {
+  const bobY = Math.sin(t*2+bob)*2.5;
   ctx.save();
-  ctx.translate(x, y + bobOffset);
-
-  // Stem
-  ctx.strokeStyle = '#388e3c';
-  ctx.lineWidth = 2.5;
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 16); ctx.stroke();
-  // Leaf
-  ctx.fillStyle = '#43a047';
-  ctx.beginPath();
-  ctx.ellipse(5, 8, 6, 3, Math.PI/4, 0, Math.PI*2);
-  ctx.fill();
-
-  // Rose petals (layered)
-  const pColors = ['#e53935','#ef5350','#ff8a80'];
-  for (let layer = 2; layer >= 0; layer--) {
-    ctx.fillStyle = pColors[layer];
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2 + layer * 0.3;
-      const r = 4 + layer * 1.5;
+  ctx.translate(x, y+bobY);
+  ctx.strokeStyle='#388e3c'; ctx.lineWidth=2; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,13); ctx.stroke();
+  ctx.fillStyle='#43a047';
+  ctx.beginPath(); ctx.ellipse(4,7,5,2.5,Math.PI/4,0,Math.PI*2); ctx.fill();
+  const pc = ['#e53935','#ef5350','#ff8a80'];
+  for (let l=2;l>=0;l--) {
+    ctx.fillStyle=pc[l];
+    for (let i=0;i<5;i++) {
+      const a=(i/5)*Math.PI*2+l*0.3, r=3+l*1.3;
       ctx.beginPath();
-      ctx.ellipse(Math.cos(a) * r, Math.sin(a) * r - 4, 4 + layer, 5, a, 0, Math.PI*2);
-      ctx.fill();
+      ctx.ellipse(Math.cos(a)*r,Math.sin(a)*r-3,3+l,4,a,0,Math.PI*2); ctx.fill();
     }
   }
-  // Center
-  ctx.fillStyle = '#b71c1c';
-  ctx.beginPath(); ctx.arc(0, -4, 3.5, 0, Math.PI*2); ctx.fill();
-
+  ctx.fillStyle='#b71c1c';
+  ctx.beginPath(); ctx.arc(0,-3,3,0,Math.PI*2); ctx.fill();
   ctx.restore();
 }
 
-// ── BACKGROUND ────────────────────────────────────────────
+// ── DRAW: BG ──────────────────────────────────────────────
 function drawBackground() {
-  // Sky gradient
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#0d001a');
-  sky.addColorStop(1, '#1a0a2e');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H);
+  const sky = ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#0d001a'); sky.addColorStop(1,'#1a0a2e');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
 
-  // Stars
-  ctx.fillStyle = 'rgba(255,255,255,0.6)';
-  const starSeeds = [17,53,89,131,173,211,257,293,331,367,401,439,461,499,521];
-  starSeeds.forEach((s, i) => {
-    const sx = (s * 37 + i * 89) % W;
-    const sy = (s * 13 + i * 47) % (H * 0.5);
-    const r = 0.5 + (s % 3) * 0.4;
-    ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.55)';
+  [17,53,89,131,173,211,257,293,331,367,401].forEach((s,i)=>{
+    const sx=(s*31+i*73)%W, sy=(s*11+i*37)%(H*0.45);
+    ctx.beginPath(); ctx.arc(sx,sy,0.5+(s%3)*0.3,0,Math.PI*2); ctx.fill();
   });
 
-  // Ground / path
-  ctx.fillStyle = '#2e1065';
-  ctx.fillRect(0, H - 50, W, 50);
-  // Path stripes
-  ctx.fillStyle = 'rgba(255,200,230,0.07)';
-  for (let i = 0; i < W; i += 40) {
-    ctx.fillRect(i, H - 50, 20, 50);
-  }
-  // Ground top edge
-  ctx.strokeStyle = '#7e22ce';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(0, H-50); ctx.lineTo(W, H-50); ctx.stroke();
+  ctx.fillStyle='#2e1065'; ctx.fillRect(0,H-38,W,38);
+  ctx.fillStyle='rgba(255,200,230,0.06)';
+  for(let i=0;i<W;i+=32) ctx.fillRect(i,H-38,16,38);
+  ctx.strokeStyle='#7e22ce'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(0,H-38); ctx.lineTo(W,H-38); ctx.stroke();
 
-  // Decorative bushes
-  const bushColor = '#4a1d96';
-  [[30,H-55],[100,H-58],[200,H-52],[350,H-57],[480,H-53],[580,H-56]].forEach(([bx,by]) => {
-    ctx.fillStyle = bushColor;
-    ctx.beginPath(); ctx.arc(bx, by, 12, Math.PI, 0); ctx.fill();
-    ctx.beginPath(); ctx.arc(bx-8, by+2, 9, Math.PI, 0); ctx.fill();
-    ctx.beginPath(); ctx.arc(bx+8, by+2, 9, Math.PI, 0); ctx.fill();
+  const bx=[22,80,160,270,370,410], by=H-42;
+  bx.forEach(x=>{
+    ctx.fillStyle='#4a1d96';
+    ctx.beginPath(); ctx.arc(x,by,9,Math.PI,0); ctx.fill();
+    ctx.beginPath(); ctx.arc(x-6,by+2,7,Math.PI,0); ctx.fill();
+    ctx.beginPath(); ctx.arc(x+6,by+2,7,Math.PI,0); ctx.fill();
   });
 }
 
 // ── COLLISION ─────────────────────────────────────────────
-function rectOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
-  return ax < bx+bw && ax+aw > bx && ay < by+bh && ay+ah > by;
+function rectOverlap(ax,ay,aw,ah, bx,by,bw,bh) {
+  return ax<bx+bw && ax+aw>bx && ay<by+bh && ay+ah>by;
 }
 
 // ── HEART RAIN ────────────────────────────────────────────
 function launchHearts() {
-  const container = document.getElementById('hearts');
-  container.innerHTML = '';
-  const emojis = ['🌹','❤️','🌸','💕','🎂','✨','💝','🌺'];
-  for (let i = 0; i < 28; i++) {
-    const h = document.createElement('div');
-    h.className = 'heart';
-    h.textContent = emojis[Math.floor(Math.random() * emojis.length)];
-    h.style.left = (Math.random() * 100) + 'vw';
-    h.style.animationDelay = (Math.random() * 2.5) + 's';
-    h.style.animationDuration = (2 + Math.random() * 2) + 's';
-    h.style.fontSize = (16 + Math.random() * 20) + 'px';
-    container.appendChild(h);
+  const c = document.getElementById('hearts');
+  c.innerHTML='';
+  const e=['🌹','❤️','🌸','💕','🎂','✨','💝','🌺'];
+  for(let i=0;i<24;i++){
+    const h=document.createElement('div');
+    h.className='heart';
+    h.textContent=e[Math.floor(Math.random()*e.length)];
+    h.style.left=(Math.random()*100)+'vw';
+    h.style.animationDelay=(Math.random()*2.5)+'s';
+    h.style.animationDuration=(2+Math.random()*2)+'s';
+    h.style.fontSize=(14+Math.random()*18)+'px';
+    c.appendChild(h);
   }
 }
 
-// ── GAME LOOP ──────────────────────────────────────────────
-let t = 0;
-
+// ── GAME LOOP ─────────────────────────────────────────────
 function loop() {
-  if (won) return;
+  if(won) return;
   requestAnimationFrame(loop);
   t += 0.016;
 
-  // ── Player movement
-  let moved = false;
-  if (keys['ArrowLeft']  || keys['a']) { player.x -= player.speed; player.facing = -1; moved = true; }
-  if (keys['ArrowRight'] || keys['d']) { player.x += player.speed; player.facing =  1; moved = true; }
-  if (keys['ArrowUp']    || keys['w']) { player.y -= player.speed; moved = true; }
-  if (keys['ArrowDown']  || keys['s']) { player.y += player.speed; moved = true; }
+  // Movement
+  let moved=false;
+  const goLeft  = dpadState.left  || keys['ArrowLeft']  || keys['a'];
+  const goRight = dpadState.right || keys['ArrowRight'] || keys['d'];
+  const goUp    = dpadState.up    || keys['ArrowUp']    || keys['w'];
+  const goDown  = dpadState.down  || keys['ArrowDown']  || keys['s'];
 
-  if (moved) player.step += 0.18;
+  if(goLeft)  { player.x -= player.speed; player.facing=-1; moved=true; }
+  if(goRight) { player.x += player.speed; player.facing= 1; moved=true; }
+  if(goUp)    { player.y -= player.speed; moved=true; }
+  if(goDown)  { player.y += player.speed; moved=true; }
+  if(moved) player.step += 0.16;
 
-  // Clamp player
-  player.x = Math.max(16, Math.min(W - 16, player.x));
-  player.y = Math.max(30, Math.min(H - 30, player.y));
+  player.x = Math.max(14, Math.min(W-14, player.x));
+  player.y = Math.max(26, Math.min(H-26, player.y));
 
-  // ── Men AI
-  menList.forEach(m => {
-    m.x += m.vx;
-    m.y += m.vy;
-    m.step += 0.12;
-    m.changeTimer--;
-
-    if (m.changeTimer <= 0) {
-      const angle = Math.random() * Math.PI * 2;
-      const spd = 1.2 + Math.random() * 1;
-      m.vx = Math.cos(angle) * spd;
-      m.vy = Math.sin(angle) * spd;
-      m.changeTimer = 60 + Math.random() * 80;
+  // Men AI
+  menList.forEach(m=>{
+    m.x+=m.vx; m.y+=m.vy; m.step+=0.12; m.changeTimer--;
+    if(m.changeTimer<=0){
+      const a=Math.random()*Math.PI*2, s=1.1+Math.random()*0.9;
+      m.vx=Math.cos(a)*s; m.vy=Math.sin(a)*s;
+      m.changeTimer=55+Math.random()*75;
     }
-
-    // Slight homing toward player
-    const dx = player.x - m.x, dy = player.y - m.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist > 80 && dist < 250) {
-      m.vx += (dx/dist) * 0.02;
-      m.vy += (dy/dist) * 0.02;
-    }
-
-    // Speed clamp
-    const spd = Math.hypot(m.vx, m.vy);
-    if (spd > 2.2) { m.vx = m.vx/spd*2.2; m.vy = m.vy/spd*2.2; }
-
-    // Bounce walls
-    if (m.x < 20 || m.x > W-20) m.vx *= -1;
-    if (m.y < 20 || m.y > H-55) m.vy *= -1;
-    m.x = Math.max(20, Math.min(W-20, m.x));
-    m.y = Math.max(20, Math.min(H-55, m.y));
+    const dx=player.x-m.x, dy=player.y-m.y, dist=Math.hypot(dx,dy);
+    if(dist>60&&dist<220){ m.vx+=(dx/dist)*0.022; m.vy+=(dy/dist)*0.022; }
+    const sp=Math.hypot(m.vx,m.vy);
+    if(sp>2){ m.vx=m.vx/sp*2; m.vy=m.vy/sp*2; }
+    if(m.x<16||m.x>W-16) m.vx*=-1;
+    if(m.y<16||m.y>H-42) m.vy*=-1;
+    m.x=Math.max(16,Math.min(W-16,m.x));
+    m.y=Math.max(16,Math.min(H-42,m.y));
   });
 
-  // ── Rose collection
-  roseList = roseList.filter(r => {
-    const hit = rectOverlap(player.x-14, player.y-30, 28, 55, r.x-10, r.y-15, 20, 25);
-    if (hit) {
-      roses++;
-      spawnParticles(r.x, r.y, '#ff4da6');
-      return false;
-    }
+  // Rose collection
+  roseList=roseList.filter(r=>{
+    const hit=rectOverlap(player.x-12,player.y-24,24,44, r.x-9,r.y-13,18,22);
+    if(hit){ roses++; spawnParticles(r.x,r.y,'#ff4da6'); return false; }
     return true;
   });
 
-  // ── Collision with men
-  if (invincible > 0) {
-    invincible--;
-  } else {
-    for (const m of menList) {
-      const hit = rectOverlap(player.x-12, player.y-28, 24, 50, m.x-11, m.y-28, 22, 55);
-      if (hit) {
-        lives--;
-        invincible = 120;
-        spawnParticles(player.x, player.y, '#ff0000');
-        if (lives <= 0) {
-          lives = 0;
-          ctx.fillStyle = 'rgba(0,0,0,0.7)';
-          ctx.fillRect(0, 0, W, H);
-          ctx.fillStyle = '#ff4da6';
-          ctx.font = 'bold 36px Georgia';
-          ctx.textAlign = 'center';
-          ctx.fillText('Game Over! 💔', W/2, H/2);
-          ctx.font = '18px Georgia';
-          ctx.fillStyle = '#c77dff';
-          ctx.fillText('Osvježi stranicu za novi pokušaj', W/2, H/2+40);
-          won = true;
+  // Collision with men
+  if(invincible>0){ invincible--; }
+  else {
+    for(const m of menList){
+      const hit=rectOverlap(player.x-10,player.y-22,20,42, m.x-9,m.y-22,18,44);
+      if(hit){
+        lives--; invincible=100;
+        spawnParticles(player.x,player.y,'#ff0000');
+        if(lives<=0){
+          lives=0; won=true;
+          drawBackground(); drawScene();
+          ctx.fillStyle='rgba(0,0,0,0.72)';
+          ctx.fillRect(0,0,W,H);
+          ctx.fillStyle='#ff4da6';
+          ctx.font='bold 26px Georgia'; ctx.textAlign='center';
+          ctx.fillText('Game Over! 💔',W/2,H/2-12);
+          ctx.font='14px Georgia'; ctx.fillStyle='#c77dff';
+          ctx.fillText('Osvježi za novi pokušaj',W/2,H/2+16);
           return;
         }
         break;
@@ -594,67 +580,49 @@ function loop() {
     }
   }
 
-  // ── Particles
-  particles = particles.filter(p => {
-    p.x += p.vx; p.y += p.vy;
-    p.vx *= 0.9; p.vy *= 0.9;
-    p.life -= 0.04;
-    return p.life > 0;
+  // Particles
+  particles=particles.filter(p=>{
+    p.x+=p.vx; p.y+=p.vy; p.vx*=0.9; p.vy*=0.9; p.life-=0.045;
+    return p.life>0;
   });
 
-  // ── Win check
-  if (roses >= totalRoses) {
-    won = true;
-    drawBackground();
-    drawScene();
+  // Win
+  if(roses>=totalRoses){
+    won=true;
+    drawBackground(); drawScene();
     launchHearts();
-    setTimeout(() => {
-      document.getElementById('winOverlay').classList.add('show');
-    }, 600);
+    setTimeout(()=>document.getElementById('winOverlay').classList.add('show'),600);
     return;
   }
 
-  // ── HUD update
-  document.getElementById('hud').innerHTML =
-    '❤️ '.repeat(lives) + '&nbsp;&nbsp;🌹 Skupljeno: ' + roses + ' / ' + totalRoses;
-
-  // ── Draw
   drawBackground();
   drawScene();
 }
 
 function drawScene() {
-  // Roses
-  roseList.forEach(r => drawRose(r.x, r.y, r.bob, t));
+  roseList.forEach(r=>drawRose(r.x,r.y,r.bob));
 
-  // Particles
-  particles.forEach(p => {
+  particles.forEach(p=>{
     ctx.save();
-    ctx.globalAlpha = p.life;
-    ctx.fillStyle = p.color;
-    ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha=p.life; ctx.fillStyle=p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,3,0,Math.PI*2); ctx.fill();
     ctx.restore();
   });
 
-  // Men
-  menList.forEach(m => drawMan(m.x, m.y, m.step, m.suit));
+  menList.forEach(m=>drawMan(m.x,m.y,m.step,m.suit));
 
-  // Player (blink when invincible)
-  const showPlayer = invincible === 0 || Math.floor(invincible / 8) % 2 === 0;
-  if (showPlayer) {
-    drawGirl(player.x, player.y, player.facing, player.step);
-  }
+  const show = invincible===0 || Math.floor(invincible/7)%2===0;
+  if(show) drawGirl(player.x,player.y,player.facing,player.step);
 
-  // Rose counter display (top bar)
-  ctx.fillStyle = 'rgba(20,0,40,0.7)';
-  ctx.beginPath(); ctx.roundRect(8, 8, 180, 32, 8); ctx.fill();
-  ctx.fillStyle = '#ff85c0';
-  ctx.font = '14px Georgia';
-  ctx.textAlign = 'left';
-  ctx.fillText('🌹 ' + roses + ' / ' + totalRoses + '  ❤️ '.repeat(lives), 16, 28);
+  // HUD bar
+  ctx.fillStyle='rgba(16,0,32,0.75)';
+  ctx.beginPath(); ctx.roundRect(6,6,150,24,6); ctx.fill();
+  ctx.fillStyle='#ff85c0'; ctx.font='12px Georgia'; ctx.textAlign='left';
+  const hearts='❤️'.repeat(lives);
+  ctx.fillText('🌹 '+roses+'/'+totalRoses+'  '+hearts, 12, 21);
 }
 
-// ── START ─────────────────────────────────────────────────
+resizeCanvas();
 loop();
 </script>
 </body>
